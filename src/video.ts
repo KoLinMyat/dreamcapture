@@ -1,8 +1,9 @@
 import {
   ALL_FORMATS, AudioSampleSink, AudioSampleSource, Conversion, Input, Mp4OutputFormat, Output, QUALITY_HIGH, StreamTarget, UrlSource,
-  VideoSampleSink, VideoSampleSource, WebMOutputFormat, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec,
+  VideoSample, VideoSampleSink, VideoSampleSource, WebMOutputFormat, getFirstEncodableAudioCodec, getFirstEncodableVideoCodec,
 } from 'mediabunny';
 import { dc, type MediaFile } from './api';
+import { drawCaption, type Caption } from './captions';
 
 export type Range = { start: number; end: number };
 
@@ -32,7 +33,12 @@ export async function remux(url: string, ext: 'mp4' | 'webm'): Promise<MediaFile
 }
 
 /** Joins the kept ranges of a video into a new MP4. */
-export async function exportRanges(url: string, ranges: Range[], onProgress: (fraction: number) => void): Promise<MediaFile> {
+export async function exportRanges(
+  url: string,
+  ranges: Range[],
+  onProgress: (fraction: number) => void,
+  captions: Caption[] = [], // burned into the picture; times are on the cut video
+): Promise<MediaFile> {
   const input = openInput(url);
   let file: MediaFile | undefined;
   try {
@@ -59,6 +65,11 @@ export async function exportRanges(url: string, ranges: Range[], onProgress: (fr
 
     const total = ranges.reduce((sum, r) => sum + r.end - r.start, 0);
 
+    const width = await videoTrack.getDisplayWidth();
+    const height = await videoTrack.getDisplayHeight();
+    const canvas = captions.length ? new OffscreenCanvas(width, height) : null;
+    const ctx = canvas?.getContext('2d');
+
     const writeVideo = async () => {
       const sink = new VideoSampleSink(videoTrack);
       let offset = 0;
@@ -67,10 +78,29 @@ export async function exportRanges(url: string, ranges: Range[], onProgress: (fr
           const from = Math.max(sample.timestamp, start);
           const to = Math.min(sample.timestamp + sample.duration, end);
           if (to - from > 0.005) { // skip slivers left at a cut
-            sample.setTimestamp(offset + from - start);
-            sample.setDuration(to - from);
-            await videoOut.add(sample);
-            onProgress(Math.min(1, (offset + to - start) / total));
+            const outFrom = offset + from - start;
+            const outTo = offset + to - start;
+            if (canvas && ctx) {
+              // A still screen can be one long frame, so split it where a caption starts or ends.
+              const marks = captions.flatMap((c) => [c.start, c.end]).filter((t) => t > outFrom + 0.005 && t < outTo - 0.005);
+              const times = [outFrom, ...marks.sort((a, b) => a - b), outTo];
+              for (let i = 0; i + 1 < times.length; i++) {
+                const duration = times[i + 1] - times[i];
+                if (duration <= 0.001) continue;
+                sample.draw(ctx, 0, 0, width, height);
+                const middle = times[i] + duration / 2;
+                const caption = captions.find((c) => middle >= c.start && middle < c.end);
+                if (caption) drawCaption(ctx, caption.text, width, height);
+                const frame = new VideoSample(canvas, { timestamp: times[i], duration });
+                await videoOut.add(frame);
+                frame.close();
+              }
+            } else {
+              sample.setTimestamp(outFrom);
+              sample.setDuration(outTo - outFrom);
+              await videoOut.add(sample);
+            }
+            onProgress(Math.min(1, outTo / total));
           }
           sample.close();
         }

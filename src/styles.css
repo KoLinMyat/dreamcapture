@@ -26,3 +26,8 @@ button.record { background: #d8323c; border-color: #d8323c; font-weight: 600; mi
 .clip.removed { background: repeating-linear-gradient(45deg, #2a2020, #2a2020 6px, #3a2626 6px, #3a2626 12px); color: #8a7070; }
 .timeline i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #fff; pointer-events: none; }
 .annotator canvas { max-width: 100%; max-height: calc(100vh - 210px); cursor: crosshair; touch-action: none; }
+.player { position: relative; }
+.player video { display: block; }
+.subtitle { position: absolute; left: 5%; right: 5%; bottom: 76px; margin: 0; text-align: center; text-shadow: 0 0 4px #000, 0 0 4px #000; font-size: 20px; pointer-events: none; }
+.caption { display: flex; gap: 8px; margin-bottom: 6px; }
+.caption input { flex: 1; }

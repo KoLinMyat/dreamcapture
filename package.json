@@ -1,13 +1,14 @@
 {
   "name": "dreamcapture",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Screen recorder, screenshot and video trimmer for Windows",
   "main": "electron/main.js",
   "scripts": {
+    "model": "node scripts/fetch-model.mjs",
     "build": "tsc --noEmit && vite build",
     "start": "npm run build && electron .",
     "test": "npm run build && xvfb-run -a -s \"-screen 0 1280x900x24 +extension RANDR +extension Composite\" node test/smoke.mjs",
-    "dist": "npm run build && electron-builder --win --publish never"
+    "dist": "npm run model && npm run build && electron-builder --win --publish never"
   },
   "author": "KoLinMyat",
   "license": "MIT",
@@ -19,6 +20,7 @@
     "electron": "^45.8.3",
     "electron-builder": "^26.18.0",
     "mediabunny": "^1.66.8",
+    "onnxruntime-web": "^1.31.1",
     "playwright-core": "^1.66.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -35,6 +37,12 @@
       "dist/**",
       "package.json",
       "!node_modules/**"
+    ],
+    "extraResources": [
+      {
+        "from": "models",
+        "to": "models"
+      }
     ],
     "directories": {
       "output": "release"

@@ -4,8 +4,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dreamcapture-'));
+// a video whose sound is the speech clip
+const speech = path.join(dir, 'speech.mp4');
+execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=c=navy:s=1280x720:r=30', '-i', 'test/fixtures/burmese.wav', '-shortest', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', speech]);
 const app = await _electron.launch({
   args: ['.', '--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
   env: { ...process.env, DREAMCAPTURE_DIR: dir },
@@ -105,6 +109,28 @@ try {
   await page.getByRole('button', { name: 'Save PNG' }).click();
   await page.waitForFunction(() => document.querySelector('footer').textContent.includes('.png'));
   assert.equal(files('Screenshot_').length, 1);
+
+  // Burmese captions from a real speech clip (test/fixtures), then SRT and burned-in export.
+  await app.evaluate(({ dialog }, file) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
+  }, speech);
+  await page.getByRole('button', { name: 'Video Edit' }).click();
+  await page.getByRole('button', { name: 'Video ဖွင့်မယ်' }).click();
+  await page.getByText('speech.mp4').waitFor();
+  await page.locator('.clip').first().waitFor();
+  await page.getByRole('button', { name: 'မြန်မာ Caption ထုတ်မယ်' }).click();
+  await page.waitForFunction(() => /ကြောင်း ရပါပြီ|Caption မရ|မတွေ့/.test(document.querySelector('footer').textContent), null, { timeout: 120000 });
+  assert.match(await status(), /ကြောင်း ရပါပြီ/);
+  const heard = (await page.locator('.caption input').evaluateAll((all) => all.map((i) => i.value))).join('');
+  console.log(`heard: ${heard}`);
+  assert.match(heard, /တံဆိပ်/);
+  await page.screenshot({ path: path.join(dir, 'captions.png') });
+  await page.getByRole('button', { name: 'SRT သိမ်း' }).click();
+  await page.waitForFunction(() => document.querySelector('footer').textContent.includes('.srt'));
+  assert.match(fs.readFileSync(path.join(dir, files('Captions_')[0]), 'utf8'), /00:00:0\d,\d{3} --> [\s\S]*တံဆိပ်/);
+  await page.getByRole('button', { name: 'Export MP4' }).click();
+  await page.waitForFunction(() => /Export (ပြီး|မရ)/.test(document.querySelector('footer').textContent), null, { timeout: 120000 });
+  assert.match(await status(), /Export ပြီးပါပြီ/);
 
   assert.deepEqual(errors, []);
   console.log(`PASS  source ${sourceLength.toFixed(2)}s -> exported ${exportedLength.toFixed(2)}s  ${dir}`);

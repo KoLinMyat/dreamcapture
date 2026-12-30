@@ -8,6 +8,8 @@ type Api = {
   screenshot(sourceId: string | null): Promise<string>;
   copyImage(dataUrl: string): Promise<void>;
   savePng(dataUrl: string): Promise<MediaFile>;
+  copyText(text: string): Promise<void>;
+  saveSrt(text: string): Promise<MediaFile>;
   createFile(prefix: string, ext: 'mp4' | 'webm'): Promise<MediaFile>;
   writeFile(id: string, data: Uint8Array, position: number): Promise<void>;
   closeFile(id: string): Promise<void>;

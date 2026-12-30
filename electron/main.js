@@ -10,6 +10,8 @@ protocol.registerSchemesAsPrivileged([
 const DIST = path.join(__dirname, '..', 'dist');
 // The renderer only ever sees ids, never file paths.
 const media = new Map(); // id -> absolute path
+// The bundled speech model.
+const MODEL_DIR = app.isPackaged ? path.join(process.resourcesPath, 'models') : path.join(__dirname, '..', 'models');
 const writers = new Map(); // id -> FileHandle
 let nextId = 1;
 let win;
@@ -27,13 +29,15 @@ const register = (file) => {
   return { id, name: path.basename(file), url: `dc://app/media/${id}` };
 };
 
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.mkv': 'video/x-matroska' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.css': 'text/css', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.mkv': 'video/x-matroska' };
 
 async function serve(request) {
   const { pathname } = new URL(request.url);
   let file;
   if (pathname.startsWith('/media/')) {
     file = media.get(pathname.slice('/media/'.length));
+  } else if (['/model/freococo.onnx', '/model/vocab.json'].includes(pathname)) {
+    file = path.join(MODEL_DIR, path.basename(pathname));
   } else {
     const candidate = path.join(DIST, pathname === '/' ? 'index.html' : decodeURIComponent(pathname));
     if (candidate.startsWith(DIST + path.sep)) file = candidate;
@@ -104,6 +108,14 @@ function registerIpc() {
   ipcMain.handle('save-png', async (_e, dataUrl) => {
     const file = path.join(outputDir(), `Screenshot_${stamp()}.png`);
     await fs.promises.writeFile(file, nativeImage.createFromDataURL(dataUrl).toPNG());
+    return register(file);
+  });
+
+  ipcMain.handle('copy-text', (_e, text) => clipboard.writeText(String(text)));
+
+  ipcMain.handle('save-srt', async (_e, text) => {
+    const file = path.join(outputDir(), `Captions_${stamp()}.srt`);
+    await fs.promises.writeFile(file, String(text), 'utf8');
     return register(file);
   });
 

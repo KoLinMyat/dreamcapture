@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { dc, type MediaFile } from './api';
 import { exportRanges, videoDuration } from './video';
+import { makeCaptions, mapCaptions, toSrt, type Caption } from './captions';
 
 type Clip = { start: number; end: number; removed: boolean };
 type Props = { file: MediaFile | null; active: boolean; onOpen(file: MediaFile): void; notify(text: string): void };
@@ -15,9 +16,15 @@ export function Editor({ file, active, onOpen, notify }: Props) {
   const [selected, setSelected] = useState(0);
   const [now, setNow] = useState(0);
   const [progress, setProgress] = useState<number | null>(null);
+  const [captions, setCaptions] = useState<Caption[]>([]);
+  const [listening, setListening] = useState<number | null>(null);
+  const [burn, setBurn] = useState(true);
+  const current = useRef(file);
+  current.current = file;
 
   useEffect(() => {
     setClips([]);
+    setCaptions([]);
     setHistory([]);
     setSelected(0);
     setNow(0);
@@ -70,6 +77,8 @@ export function Editor({ file, active, onOpen, notify }: Props) {
   useEffect(() => {
     if (!active) return;
     const onKey = (e: KeyboardEvent) => {
+      // Typing in a caption box must not cut or delete clips.
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const ctrl = e.ctrlKey || e.metaKey;
       if (ctrl && e.key.toLowerCase() === 'b') split();
       else if (ctrl && e.key.toLowerCase() === 'z') undo();
@@ -109,13 +118,40 @@ export function Editor({ file, active, onOpen, notify }: Props) {
     setProgress(0);
     notify('');
     try {
-      const out = await exportRanges(file.url, kept, setProgress);
+      const out = await exportRanges(file.url, kept, setProgress, burn ? mapCaptions(captions, kept) : []);
       notify(`Export ပြီးပါပြီ: ${out.name}`);
     } catch (error) {
       notify(`Export မရပါ: ${(error as Error).message}`);
     }
     setProgress(null);
   };
+
+  const listen = async () => {
+    if (!file) return;
+    setListening(0);
+    notify('Caption ထုတ်နေပါတယ်…');
+    try {
+      const made = await makeCaptions(file.url, setListening);
+      // Another video may have been opened while this one was being processed.
+      if (current.current === file) {
+        setCaptions(made);
+        notify(made.length ? `Caption ${made.length} ကြောင်း ရပါပြီ။ မတင်ခင် ပြန်စစ်ပါ။` : 'စကားပြောသံ မတွေ့ပါ');
+      }
+    } catch (error) {
+      notify(`Caption မရပါ: ${(error as Error).message}`);
+    }
+    setListening(null);
+  };
+
+  const saveSrt = async () => {
+    const out = await dc.saveSrt(toSrt(mapCaptions(captions, kept)));
+    notify(`သိမ်းပြီးပါပြီ: ${out.name}`);
+  };
+  const copyText = async () => {
+    await dc.copyText(mapCaptions(captions, kept).map((c) => c.text).join('\n'));
+    notify('စာသား Copy ကူးပြီးပါပြီ');
+  };
+  const spoken = captions.find((c) => now >= c.start && now < c.end);
 
   const open = async () => {
     const picked = await dc.openVideo();
@@ -130,7 +166,10 @@ export function Editor({ file, active, onOpen, notify }: Props) {
       </div>
       {file && (
         <>
-          <video ref={player} src={file.url} controls onTimeUpdate={onTime} onSeeked={onTime} />
+          <div className="player">
+            <video ref={player} src={file.url} controls onTimeUpdate={onTime} onSeeked={onTime} />
+            {spoken && <p className="subtitle">{spoken.text}</p>}
+          </div>
           <div className="timeline">
             {clips.map((c, i) => (
               <button
@@ -160,6 +199,30 @@ export function Editor({ file, active, onOpen, notify }: Props) {
               {progress === null ? 'Export MP4' : `${Math.round(progress * 100)}%`}
             </button>
           </div>
+          <div className="row">
+            <button onClick={listen} disabled={listening !== null || progress !== null}>
+              {listening === null ? 'မြန်မာ Caption ထုတ်မယ်' : `Caption ${Math.round(listening * 100)}%`}
+            </button>
+            {captions.length > 0 && (
+              <>
+                <label><input type="checkbox" checked={burn} onChange={(e) => setBurn(e.target.checked)} /> Export မှာ စာတန်းထိုး</label>
+                <span className="spacer" />
+                <button onClick={copyText}>စာသား Copy</button>
+                <button onClick={saveSrt}>SRT သိမ်း</button>
+              </>
+            )}
+          </div>
+          {captions.map((c, i) => (
+            <div className="caption" key={c.start}>
+              <button onClick={() => { player.current!.currentTime = c.start + 0.01; }}>{time(c.start)}</button>
+              <input
+                aria-label={`Caption ${i + 1}`}
+                value={c.text}
+                onChange={(e) => setCaptions(captions.map((x, n) => (n === i ? { ...x, text: e.target.value } : x)))}
+              />
+              <button aria-label={`Caption ${i + 1} ဖျက်`} onClick={() => setCaptions(captions.filter((_, n) => n !== i))}>✕</button>
+            </div>
+          ))}
         </>
       )}
     </div>

@@ -16,7 +16,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run model
       - run: npm run build
+      - run: choco install ffmpeg -y --no-progress # makes the test video
       - name: Test with real screen capture
         run: node test/smoke.mjs
         env:

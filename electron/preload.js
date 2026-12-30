@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('dc', {
   screenshot: invoke('screenshot'),
   copyImage: invoke('copy-image'),
   savePng: invoke('save-png'),
+  copyText: invoke('copy-text'),
+  saveSrt: invoke('save-srt'),
   createFile: invoke('file-create'),
   writeFile: invoke('file-write'),
   closeFile: invoke('file-close'),
