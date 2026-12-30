@@ -4,9 +4,10 @@ Screen recorder, screenshot tool နဲ့ video trimmer။ အကုန်လ�
 
 ## Download
 
-1. GitHub မှာ **Actions** tab ကိုဖွင့်ပြီး နောက်ဆုံး အောင်မြင်တဲ့ **Build Windows app** run ကို နှိပ်ပါ။
-2. အောက်ဆုံး **Artifacts** က `DreamCapture-Windows` ကို download လုပ်ပြီး zip ဖြည်ပါ။
-3. `DreamCapture-Setup-*.exe` (install) သို့မဟုတ် `DreamCapture-Portable-*.exe` (တန်းဖွင့်) ကို run ပါ။
+[**Releases page**](https://github.com/KoLinMyat/dreamcapture/releases/latest) ကနေ download လုပ်ပါ (GitHub account မလိုပါဘူး)။
+
+- `DreamCapture-Setup-*.exe` : install လုပ်ရန်
+- `DreamCapture-Portable-*.exe` : install မလုပ်ဘဲ တန်းဖွင့်ရန်
 
 App ကို code signing မလုပ်ရသေးလို့ Windows က "Windows protected your PC" ပြရင် **More info → Run anyway** ကို နှိပ်ပါ။
 
@@ -40,3 +41,7 @@ npm start      # app ကို run
 npm test       # end-to-end test (Linux, xvfb)
 npm run dist   # Windows installer
 ```
+
+## License
+
+[MIT](LICENSE)

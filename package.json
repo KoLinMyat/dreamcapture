@@ -10,7 +10,7 @@
     "dist": "npm run build && electron-builder --win --publish never"
   },
   "author": "KoLinMyat",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

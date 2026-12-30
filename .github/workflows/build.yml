@@ -1,9 +1,11 @@
 name: Build Windows app
 on:
   push:
+    branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write # to publish releases
+concurrency: build-${{ github.ref }}
 jobs:
   windows:
     runs-on: windows-latest
@@ -25,3 +27,18 @@ jobs:
           name: DreamCapture-Windows
           path: release/*.exe
           if-no-files-found: error
+          retention-days: 7
+      # A new version number in package.json publishes a new release.
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="v$(node -p 'require("./package.json").version')"
+          if gh release view "$version" >/dev/null 2>&1; then
+            echo "$version is already released"
+          else
+            gh release create "$version" release/*.exe --target "$GITHUB_SHA" --title "DreamCapture $version" \
+              --notes "Windows 10/11 (64-bit)။ Setup = install လုပ်ရန်၊ Portable = တန်းဖွင့်ရန်။ Code signing မလုပ်ရသေးလို့ Windows က သတိပေးရင် More info → Run anyway ကို နှိပ်ပါ။"
+          fi
