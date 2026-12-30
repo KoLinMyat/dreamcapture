@@ -7,6 +7,9 @@ import { drawCaption, type Caption } from './captions';
 
 export type Range = { start: number; end: number };
 
+// Windows' AAC encoder rejects e.g. 16 kHz mono (phone recordings, headset mics), so always export this.
+const AUDIO = { sampleRate: 48000, numberOfChannels: 2 };
+
 const openInput = (url: string) => new Input({ source: new UrlSource(url), formats: ALL_FORMATS });
 
 async function fileTarget(prefix: string, ext: 'mp4' | 'webm') {
@@ -51,7 +54,7 @@ export async function exportRanges(
       height: await videoTrack.getDisplayHeight(),
     });
     if (!videoCodec) throw new Error('ဒီစက်မှာ video encoder မရှိပါ');
-    const audioCodec = audioTrack ? await getFirstEncodableAudioCodec(['aac', 'opus']) : null;
+    const audioCodec = audioTrack ? await getFirstEncodableAudioCodec(['aac', 'opus'], AUDIO) : null;
     if (audioTrack && !audioCodec) throw new Error('ဒီစက်မှာ audio encoder မရှိပါ');
 
     const opened = await fileTarget('Edited', 'mp4');
@@ -59,7 +62,7 @@ export async function exportRanges(
     const output = new Output({ format: new Mp4OutputFormat(), target: opened.target });
     const videoOut = new VideoSampleSource({ codec: videoCodec, bitrate: QUALITY_HIGH, sizeChangeBehavior: 'contain' });
     output.addVideoTrack(videoOut);
-    const audioOut = audioCodec ? new AudioSampleSource({ codec: audioCodec, bitrate: QUALITY_HIGH }) : null;
+    const audioOut = audioCodec ? new AudioSampleSource({ codec: audioCodec, bitrate: QUALITY_HIGH, transform: AUDIO }) : null;
     if (audioOut) output.addAudioTrack(audioOut);
     await output.start();
 
