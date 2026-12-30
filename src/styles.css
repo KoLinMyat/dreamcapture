@@ -1,0 +1,28 @@
+:root { color-scheme: dark; font-family: 'Segoe UI', 'Myanmar Text', system-ui, sans-serif; background: #111318; color: #e8eaf0; }
+body { margin: 0; }
+.app { display: flex; flex-direction: column; height: 100vh; }
+header, nav, .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+header { padding: 10px 16px; border-bottom: 1px solid #262a33; }
+main { flex: 1; min-height: 0; overflow: auto; padding: 16px; }
+main[hidden] { display: none; }
+footer { padding: 6px 16px; min-height: 22px; color: #9aa3b5; border-top: 1px solid #262a33; }
+h2 { font-size: 16px; margin: 0; }
+.row { margin-bottom: 12px; }
+.spacer { flex: 1; }
+button, select, input { font: inherit; color: inherit; background: #1d2028; border: 1px solid #333846; border-radius: 8px; padding: 6px 12px; }
+button { cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: default; }
+button.on { border-color: #5b8cff; background: #222c47; }
+button.primary { background: #3566e0; border-color: #3566e0; }
+button.record { background: #d8323c; border-color: #d8323c; font-weight: 600; min-width: 160px; }
+.sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.source { display: flex; flex-direction: column; gap: 6px; padding: 8px; }
+.source img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; border-radius: 4px; }
+.source span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.editor video { width: 100%; max-height: 52vh; background: #000; margin-bottom: 12px; }
+.timeline { position: relative; display: flex; gap: 2px; margin-bottom: 12px; }
+.clip { flex-basis: 0; min-width: 4px; height: 52px; padding: 0; overflow: hidden; border-radius: 4px; background: #2b3a63; }
+.clip.on { border: 2px solid #ffd166; }
+.clip.removed { background: repeating-linear-gradient(45deg, #2a2020, #2a2020 6px, #3a2626 6px, #3a2626 12px); color: #8a7070; }
+.timeline i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #fff; pointer-events: none; }
+.annotator canvas { max-width: 100%; max-height: calc(100vh - 210px); cursor: crosshair; touch-action: none; }
